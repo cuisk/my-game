@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTitleText": "鹈鹕骑行",
+    "navigationBarBackgroundColor": "#8ed8ef",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#8ed8ef",
+    "backgroundTextStyle": "light"
+  },
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "resizable": true
+}
