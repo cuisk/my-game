@@ -1,0 +1,131 @@
+<view class="app">
+  <canvas
+    type="webgl"
+    id="game"
+    class="game"
+    disable-scroll="{{true}}"
+    bindtouchstart="onTouchStart"
+    bindtouchmove="onTouchMove"
+    bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"
+  ></canvas>
+
+  <view class="grade"></view>
+  <view class="flash {{hud.flash ? 'on' : ''}}"></view>
+  <view class="speed-lines {{hud.lines ? 'on' : ''}}"></view>
+  <view class="fx-layer">
+    <view
+      wx:for="{{hud.pops}}"
+      wx:key="id"
+      class="pop"
+      style="left: {{item.left}}; top: {{item.top}}; color: {{item.color}};"
+    >{{item.text}}</view>
+  </view>
+
+  <view class="hud">
+    <view class="hud-top" style="padding-top: {{safeTop}}px;">
+      <view class="panel score-panel">
+        <view class="label">得分</view>
+        <view class="score">{{hud.score}}</view>
+        <view class="sub">{{hud.coins}} 金币 · {{hud.distance}} m · 撞碎 {{hud.smashes}}</view>
+      </view>
+      <view class="panel best-panel">
+        <view class="label">最高分</view>
+        <view class="best">{{hud.best}}</view>
+        <view class="lives">
+          <view class="life {{hud.lives < 1 ? 'lost' : ''}} {{hud.healIndex == 0 ? 'heal' : ''}}"></view>
+          <view class="life {{hud.lives < 2 ? 'lost' : ''}} {{hud.healIndex == 1 ? 'heal' : ''}}"></view>
+          <view class="life {{hud.lives < 3 ? 'lost' : ''}} {{hud.healIndex == 2 ? 'heal' : ''}}"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="toolbar" style="top: {{toolbarTop}}px;">
+      <view class="tool" bindtap="onCam">视角</view>
+      <view class="tool {{hud.freeCam ? 'active' : ''}}" bindtap="onFree">{{hud.freeLabel}}</view>
+      <view class="tool" bindtap="onReset">复位</view>
+      <view class="tool" bindtap="onPause">暂停</view>
+    </view>
+
+    <view class="combo {{hud.comboOn ? 'on' : ''}}">{{hud.combo}}</view>
+    <view class="toast {{hud.toastOn ? 'on' : ''}}">{{hud.toast}}</view>
+
+    <view class="hud-bottom" style="bottom: {{bottomPad}}px;">
+      <view class="panel meter-panel">
+        <view class="meter-row">
+          <text class="meter-name">能量</text>
+          <view class="bar"><view class="energy-fill {{hud.energyLow ? 'low' : ''}}" style="width: {{hud.energy}}%;"></view></view>
+        </view>
+        <view class="meter-row">
+          <text class="meter-name">速度</text>
+          <text class="speed-val">{{hud.speed}}</text>
+        </view>
+      </view>
+      <view class="hint">左右拖动或按住 ‹ › · 加速可撞碎路障 · 跳跃闪避 · 视角 / 自由 / 复位 / 暂停</view>
+    </view>
+
+    <view class="controls" style="padding-bottom: {{safeBottom}}px;">
+      <view class="ctrl-left">
+        <view class="ctrl dir {{holdLeft ? 'pressed' : ''}}" bindtouchstart="onHoldLeft" bindtouchend="onReleaseLeft" bindtouchcancel="onReleaseLeft">‹</view>
+        <view class="ctrl dir {{holdRight ? 'pressed' : ''}}" bindtouchstart="onHoldRight" bindtouchend="onReleaseRight" bindtouchcancel="onReleaseRight">›</view>
+      </view>
+      <view class="ctrl-right">
+        <view class="ctrl jump" bindtouchstart="onJump">跳</view>
+        <view class="ctrl boost {{holdBoost ? 'pressed' : ''}}" bindtouchstart="onHoldBoost" bindtouchend="onReleaseBoost" bindtouchcancel="onReleaseBoost">加速</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="overlay {{hud.readyHidden ? 'hidden' : ''}}">
+    <view class="card">
+      <view class="eyebrow">3D 沿海骑行</view>
+      <view class="title">鹈鹕骑行</view>
+      <view class="tagline">一只鹈鹕，一辆自行车，一条没有尽头的海边公路。</view>
+      <view class="rules">
+        <view class="rule"><text class="rule-b">自动前进</text><text>你只需要管方向、速度和时机</text></view>
+        <view class="rule"><text class="rule-b">左右移动</text><text>拖动屏幕，或按住 ‹ ›</text></view>
+        <view class="rule"><text class="rule-b">加速冲刺</text><text>按住「加速」可直接撞碎路障，额外 +25 分</text></view>
+        <view class="rule"><text class="rule-b">跳跃闪避</text><text>点「跳」腾空越过障碍，还有 +10 闪避奖励</text></view>
+        <view class="rule"><text class="rule-b">金币 / 血瓶</text><text>靠近自动吸附；血瓶回 1 颗心，满血换分数</text></view>
+        <view class="rule"><text class="rule-b">自由转视角</text><text>切 4 档视角，自由视角下拖动旋转、双指缩放</text></view>
+        <view class="rule"><text class="rule-b">小心路障</text><text>普通状态撞到掉 1 颗心，3 颗用完结束</text></view>
+      </view>
+      <view class="primary" bindtap="onStart">开始骑行</view>
+      <view class="foot">最高分 {{hud.readyBest}} · 进度只保存在本机</view>
+    </view>
+  </view>
+
+  <view class="overlay {{hud.overHidden ? 'hidden' : ''}}">
+    <view class="card">
+      <view class="eyebrow">本局结束</view>
+      <view class="title">{{hud.overTitle}}</view>
+      <view class="result">
+        <view class="result-main"><text>得分</text><text class="result-score">{{hud.finalScore}}</text></view>
+        <view class="result-grid">
+          <view><text>金币</text><text class="result-b">{{hud.finalCoins}}</text></view>
+          <view><text>距离</text><text class="result-b">{{hud.finalDistance}}</text></view>
+          <view><text>撞碎</text><text class="result-b">{{hud.finalSmashes}}</text></view>
+          <view><text>最高分</text><text class="result-b">{{hud.finalBest}}</text></view>
+        </view>
+      </view>
+      <view class="new-record {{hud.newRecord ? '' : 'hidden'}}">新纪录！</view>
+      <view class="primary" bindtap="onStart">再骑一次</view>
+      <view class="foot">点「再骑一次」重新出发</view>
+    </view>
+  </view>
+
+  <view class="overlay {{hud.pauseHidden ? 'hidden' : ''}}">
+    <view class="card compact">
+      <view class="title">暂停</view>
+      <view class="tagline">歇一会儿，海风还在。</view>
+      <view class="primary" bindtap="onPause">继续骑行</view>
+    </view>
+  </view>
+
+  <view class="overlay {{hud.errorHidden ? 'hidden' : ''}}">
+    <view class="card compact">
+      <view class="title">无法启动 3D</view>
+      <view class="tagline">{{hud.errorMsg}}</view>
+    </view>
+  </view>
+</view>
